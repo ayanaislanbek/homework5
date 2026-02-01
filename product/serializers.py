@@ -4,8 +4,7 @@ from .models import Category,Product,Review
 class CategoryListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Category
-        fields = 'name'.split()
-
+        fields = 'name products_count'.split()
 
 
 class CategoryDetailSerializer(serializers.ModelSerializer):
@@ -17,9 +16,14 @@ class CategoryDetailSerializer(serializers.ModelSerializer):
 
 
 class ProductListSerializer(serializers.ModelSerializer):
+    reviews = serializers.SerializerMethodField()
     class Meta:
         model = Product
-        fields = 'title description category'.split()
+        fields = 'title description category reviews'.split()  
+
+    def get_reviews(self, product):
+        return [i.text for i in product.reviews.all()]
+
 
 
 
@@ -30,11 +34,10 @@ class ProductDetailSerializer(serializers.ModelSerializer):
 
 
 
-
 class ReviewListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Review
-        fields = 'text product'.split()
+        fields = 'text product stars'.split()
 
 
 

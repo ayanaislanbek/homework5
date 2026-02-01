@@ -9,7 +9,11 @@ class Category(models.Model):
     class Meta:
         verbose_name = 'Category'
         verbose_name_plural = 'Category'
+  
 
+    @property
+    def products_count(self):
+        return self.products.count()
 
 
 
@@ -33,13 +37,20 @@ class Product(models.Model):
 
 
 
+
+STARS = (
+    (i , '*' *i) for i in range (1,6)
+)
+
 class Review(models.Model):
     text = models.TextField()
     product = models.ForeignKey(Product, on_delete=models.CASCADE,  related_name='reviews')
+    stars = models.IntegerField(choices=STARS, default=1)
 
     def __str__(self):
-        return f'{self.text}...{self.product}'
+        return f'{self.stars}...{self.text}...{self.product}'
     
     class Meta:
         verbose_name = 'Review'
         verbose_name_plural = 'Review'
+
