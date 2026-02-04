@@ -9,22 +9,39 @@ from .serializers import (  CategoryListSerializer,  CategoryDetailSerializer,
 
 
 
-@api_view(['GET'])
+@api_view(['GET', 'POST'])
 def categories_api_view(request):
-    category = Category.objects.all()
-    data = CategoryListSerializer(category,many=True).data 
-    return Response(data=data)
+    if request.method == 'GET':
+        category = Category.objects.all()
+        data = CategoryListSerializer(category,many=True).data 
+        return Response(data=data)
+    elif request.method == 'POST':
+       name = request.data.get('name')
+       print(name)
+       category = Category.objects.create(
+          name=name
+       )
+       return Response(status=status.HTTP_201_CREATED)
+    
 
 
 
-@api_view(['GET'])
+@api_view(['GET','PUT','DELETE'])
 def category_detail_api_view(request,id):
     try:
      category = Category.objects.get(id=id)
     except:
        return Response(status=status.HTTP_404_NOT_FOUND)
-    data = CategoryDetailSerializer(category, many=False).data 
-    return Response(data=data)
+    if request.method =='GET':
+        data = CategoryDetailSerializer(category, many=False).data 
+        return Response(data=data)
+    elif request.method =='PUT':
+       category.name = request.data.get('name')
+       category.save()
+       return Response(status=status.HTTP_201_CREATED,data=CategoryDetailSerializer(category).data)
+    elif request.method =='DELETE':
+       category.delete()
+       return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 

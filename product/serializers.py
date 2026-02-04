@@ -5,6 +5,7 @@ class CategoryListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Category
         fields = 'name products_count'.split()
+        
 
 
 class CategoryDetailSerializer(serializers.ModelSerializer):
