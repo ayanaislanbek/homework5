@@ -1,0 +1,69 @@
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
+from django.contrib.auth.models import User
+from .serializers import UserCreateSerializer, UserAuthSerializer
+from django.contrib.auth import authenticate
+from rest_framework.authtoken.models import Token
+from rest_framework.views import APIView
+from models import ConfirmCode
+import random
+from django.contrib.auth import authenticate
+from rest_framework.authtoken.models import Token
+
+
+
+
+@api_view(['POST'])
+def signup_api_view(request):
+    serializer = UserCreateSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    name = serializer.validated_data['name']
+    password = serializer.validated_data['password']
+
+    user = User.objects.create_user(name=name, password=password, is_active=False)
+    code = random.randint(100000, 999999)
+
+     
+    ConfirmCode.objects.create(user=user, code=code)
+
+    return Response(status=status.HTTP_201_CREATED,
+                    data={'user_id': user.id, 'code':code})
+    
+
+
+
+@api_view(['POST'])
+def confirm_api_view(request):
+    serializer = UserCreateSerializer(data=request.data)
+    name = serializer.validated_data['name']
+    code = serializer.validated_data['code']
+     
+    try:
+        confirmation = ConfirmCode.objects.get(name=name, code=code)
+        user = User.objects.create_user(name=name, code=code ,is_active=True)
+        confirmation.delete()
+        return Response(status=status.HTTP_201_CREATED)
+        
+    except ConfirmCode.DoesNotExist:
+        return Response( status=status.HTTP_400_BAD_REQUEST,
+                                  data={'error':'invalid code'})
+    
+
+
+ 
+@api_view(['POST'])
+def login_api_view(request):
+    serializer= UserAuthSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    name = serializer.validated_data['name']
+    password = serializer.validated_data['password']
+    user=authenticate(name=name, password=password)
+
+    if user:
+        try:
+            token= Token.objects.get(user=user)
+        except Token.DoesNotExist:
+            token= Token.objects.create(user=user)
+            return Response(data={'key':token.key})
+        return Response(status=status.HTTP_401_UNAUTHORIZED)
