@@ -7,6 +7,7 @@ from .serializers import (  CategoryListSerializer,  CategoryDetailSerializer,
     ReviewListSerializer, ReviewDetailSerializer,
     CategoryValidateSerializer, ProductValidateSerializer,
     ReviewValidateSerializer)
+from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIView
 
 
 
@@ -31,27 +32,34 @@ def categories_api_view(request):
 
 
 
-@api_view(['GET','PUT','DELETE'])
-def category_detail_api_view(request,id):
-    try:
-     category = Category.objects.get(id=id)
-    except:
-       return Response(status=status.HTTP_404_NOT_FOUND)
-    if request.method =='GET':
-        data = CategoryDetailSerializer(category, many=False).data 
-        return Response(data=data)
+class CategoryDetailAPIView(RetrieveUpdateDestroyAPIView):
+    queryset = Category.objects.all()
+    serializer_class=CategoryDetailSerializer
+    lookup_field = 'id'
+
+
+
+# @api_view(['GET','PUT','DELETE'])
+# def category_detail_api_view(request,id):
+#     try:
+#      category = Category.objects.get(id=id)
+#     except:
+#        return Response(status=status.HTTP_404_NOT_FOUND)
+#     if request.method =='GET':
+#         data = CategoryDetailSerializer(category, many=False).data 
+#         return Response(data=data)
     
-    elif request.method =='PUT':
-       serializer = CategoryValidateSerializer(data=request.data)
-       if not serializer.is_valid():
-          return Response(status=status.HTTP_400_BAD_REQUEST, data=serializer.errors)
-       category.name = serializer.validated_data.get('name')
-       category.save()
-       return Response(status=status.HTTP_201_CREATED,data=CategoryDetailSerializer(category).data)
+#     elif request.method =='PUT':
+#        serializer = CategoryValidateSerializer(data=request.data)
+#        if not serializer.is_valid():
+#           return Response(status=status.HTTP_400_BAD_REQUEST, data=serializer.errors)
+#        category.name = serializer.validated_data.get('name')
+#        category.save()
+#        return Response(status=status.HTTP_201_CREATED,data=CategoryDetailSerializer(category).data)
     
-    elif request.method =='DELETE':
-       category.delete()
-       return Response(status=status.HTTP_204_NO_CONTENT)
+#     elif request.method =='DELETE':
+#        category.delete()
+#        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 

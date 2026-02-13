@@ -21,7 +21,7 @@ def signup_api_view(request):
     name = serializer.validated_data['name']
     password = serializer.validated_data['password']
 
-    user = User.objects.create_user(name=name, password=password, is_active=False)
+    user = User.objects.create_user(username=name, password=password, is_active=False)
     code = random.randint(100000, 999999)
 
      
@@ -40,8 +40,11 @@ def confirm_api_view(request):
     code = serializer.validated_data['code']
      
     try:
-        confirmation = ConfirmCode.objects.get(name=name, code=code)
-        user = User.objects.create_user(name=name, code=code ,is_active=True)
+        confirmation = ConfirmCode.objects.get(username=name, code=code)
+        user = confirmation.user
+        user.is_active = True
+        user.save()
+        confirmation.delete()
         confirmation.delete()
         return Response(status=status.HTTP_201_CREATED)
         
@@ -58,7 +61,7 @@ def login_api_view(request):
     serializer.is_valid(raise_exception=True)
     name = serializer.validated_data['name']
     password = serializer.validated_data['password']
-    user=authenticate(name=name, password=password)
+    user=authenticate(username=name, password=password)
 
     if user:
         try:

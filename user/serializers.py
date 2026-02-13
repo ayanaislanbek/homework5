@@ -15,7 +15,7 @@ class UserAuthSerializer(UserBaseSerializer):
 class UserCreateSerializer(UserBaseSerializer):
 
 
-    def validate_username(self, name):
+    def validate_name(self, name):
         try:
             User.objects.get(name=name)
         except User.DoesNotExist:
