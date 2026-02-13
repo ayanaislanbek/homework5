@@ -10,63 +10,55 @@ from models import ConfirmCode
 import random
 from django.contrib.auth import authenticate
 from rest_framework.authtoken.models import Token
+from rest_framework.views import APIView
 
 
 
 
-@api_view(['POST'])
-def signup_api_view(request):
-    serializer = UserCreateSerializer(data=request.data)
-    serializer.is_valid(raise_exception=True)
-    name = serializer.validated_data['name']
-    password = serializer.validated_data['password']
+class SignupAPIView(APIView):
+    def post(self, request):
+        serializer = UserCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        name = serializer.validated_data['name']
+        password = serializer.validated_data['password']
 
-    user = User.objects.create_user(username=name, password=password, is_active=False)
-    code = random.randint(100000, 999999)
+        user = User.objects.create_user(username=name, password=password, is_active=False)
+        code = random.randint(100000, 999999)
+        ConfirmCode.objects.create(user=user, code=code)
 
-     
-    ConfirmCode.objects.create(user=user, code=code)
-
-    return Response(status=status.HTTP_201_CREATED,
-                    data={'user_id': user.id, 'code':code})
-    
+        return Response({'user_id': user.id, 'code': code}, status=status)
 
 
 
-@api_view(['POST'])
-def confirm_api_view(request):
-    serializer = UserCreateSerializer(data=request.data)
-    name = serializer.validated_data['name']
-    code = serializer.validated_data['code']
-     
-    try:
-        confirmation = ConfirmCode.objects.get(username=name, code=code)
-        user = confirmation.user
-        user.is_active = True
-        user.save()
-        confirmation.delete()
-        confirmation.delete()
-        return Response(status=status.HTTP_201_CREATED)
-        
-    except ConfirmCode.DoesNotExist:
-        return Response( status=status.HTTP_400_BAD_REQUEST,
-                                  data={'error':'invalid code'})
+class ConfirmAPIView(APIView):
+    def post(self, request):
+        serializer = UserCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        name = serializer.validated_data['name']
+        code = serializer.validated_data['code']
+
+        try:
+            confirmation = ConfirmCode.objects.get(user__username=name, code=code)
+            user = confirmation.user
+            user.is_active = True
+            user.save()
+            confirmation.delete()
+            return Response(status=status.HTTP_200_OK)
+        except ConfirmCode.DoesNotExist:
+            return Response({'error': 'invalid code'}, status=status.HTTP_400_BAD_REQUEST)
     
 
 
  
-@api_view(['POST'])
-def login_api_view(request):
-    serializer= UserAuthSerializer(data=request.data)
-    serializer.is_valid(raise_exception=True)
-    name = serializer.validated_data['name']
-    password = serializer.validated_data['password']
-    user=authenticate(username=name, password=password)
+class LoginAPIView(APIView):
+    def post(self, request):
+        serializer = UserAuthSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        name = serializer.validated_data['name']
+        password = serializer.validated_data['password']
 
-    if user:
-        try:
-            token= Token.objects.get(user=user)
-        except Token.DoesNotExist:
-            token= Token.objects.create(user=user)
-            return Response(data={'key':token.key})
-        return Response(status=status.HTTP_401_UNAUTHORIZED)
+        user = authenticate(username=name, password=password)
+        if user:
+            token, created = Token.objects.get_or_create(user=user)
+            return Response({'key': token.key})
+        return Response({'error': 'invalid credentials'}, status=status.HTTP_401_UNAUTHORIZED)
