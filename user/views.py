@@ -6,7 +6,7 @@ from .serializers import UserCreateSerializer, UserAuthSerializer
 from django.contrib.auth import authenticate
 from rest_framework.authtoken.models import Token
 from rest_framework.views import APIView
-from models import ConfirmCode
+from .models import ConfirmCode
 import random
 from django.contrib.auth import authenticate
 from rest_framework.authtoken.models import Token
